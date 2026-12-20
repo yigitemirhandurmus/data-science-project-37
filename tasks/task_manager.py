@@ -35,7 +35,9 @@ def load_digits_data():
     - from sklearn.datasets import load_digits
     - return load_digits(return_X_y=True)
     """
-    pass
+    from sklearn.datasets import load_digits
+
+    return load_digits(return_X_y=True)
 
 
 # 2. Veriyi keşfet
@@ -61,7 +63,17 @@ def explore_data(X, y):
     - classes, counts = np.unique(y, return_counts=True)
     - class_distribution = {int(c): int(n) for c, n in zip(classes, counts)}
     """
-    pass
+    import numpy as np
+
+    classes, counts = np.unique(y, return_counts=True)
+    class_distribution = {int(c): int(n) for c, n in zip(classes, counts)}
+    return {
+        'n_samples': int(X.shape[0]),
+        'n_features': int(X.shape[1]),
+        'n_classes': int(len(classes)),
+        'image_shape': (8, 8),
+        'class_distribution': class_distribution,
+    }
 
 
 # 3. Örnek bir rakamı görselleştir
@@ -84,7 +96,13 @@ def visualize_sample(X, y, index=0):
     - plt.axis('off')
     - (test ortamında pencere açmaması için return None yeterli)
     """
-    pass
+    import matplotlib.pyplot as plt
+
+    image = X[index].reshape(8, 8)
+    plt.imshow(image, cmap='gray')
+    plt.title(f"Etiket: {y[index]}")
+    plt.axis('off')
+    return None
 
 
 # 4. Train / test böl
@@ -103,7 +121,9 @@ def split_data(X, y):
     - from sklearn.model_selection import train_test_split
     - return train_test_split(X, y, test_size=0.2, stratify=y, random_state=42)
     """
-    pass
+    from sklearn.model_selection import train_test_split
+
+    return train_test_split(X, y, test_size=0.2, stratify=y, random_state=42)
 
 
 # 5. SVM Pipeline kur
@@ -130,7 +150,14 @@ def build_svm_pipeline(kernel='rbf', C=1, gamma='scale'):
     - from sklearn.svm import SVC
     - from sklearn.pipeline import Pipeline
     """
-    pass
+    from sklearn.pipeline import Pipeline
+    from sklearn.preprocessing import StandardScaler
+    from sklearn.svm import SVC
+
+    return Pipeline([
+        ('scaler', StandardScaler()),
+        ('svm', SVC(kernel=kernel, C=C, gamma=gamma)),
+    ])
 
 
 # 6. Modeli eğit
@@ -143,7 +170,8 @@ def train_model(pipe, X_train, y_train):
 
     İpucu: pipe.fit(X_train, y_train); return pipe
     """
-    pass
+    pipe.fit(X_train, y_train)
+    return pipe
 
 
 # 7. Modeli değerlendir
@@ -166,7 +194,14 @@ def evaluate_model(pipe, X_test, y_test):
     - y_pred = pipe.predict(X_test)
     - f1_score(y_test, y_pred, average='macro')
     """
-    pass
+    from sklearn.metrics import accuracy_score, confusion_matrix, f1_score
+
+    y_pred = pipe.predict(X_test)
+    return {
+        'accuracy': float(accuracy_score(y_test, y_pred)),
+        'f1_macro': float(f1_score(y_test, y_pred, average='macro')),
+        'confusion_matrix': confusion_matrix(y_test, y_pred),
+    }
 
 
 # 8. Kernel'leri karşılaştır
@@ -183,7 +218,15 @@ def compare_kernels(X_train, X_test, y_train, y_test):
     - her kernel için build_svm_pipeline(kernel=k) kur, fit et,
       X_test üzerinde accuracy_score hesapla.
     """
-    pass
+    from sklearn.metrics import accuracy_score
+
+    results = {}
+    for k in ('linear', 'rbf', 'poly'):
+        pipe = build_svm_pipeline(kernel=k)
+        pipe.fit(X_train, y_train)
+        y_pred = pipe.predict(X_test)
+        results[k] = float(accuracy_score(y_test, y_pred))
+    return results
 
 
 # 9. GridSearchCV ile C × gamma tuning
@@ -208,7 +251,16 @@ def grid_search_svm(X_train, y_train):
     - grid = GridSearchCV(pipe, param_grid, cv=5, scoring='accuracy', n_jobs=1)
     - grid.fit(X_train, y_train); return grid
     """
-    pass
+    from sklearn.model_selection import GridSearchCV
+
+    pipe = build_svm_pipeline()
+    param_grid = {
+        'svm__C': [1, 10],
+        'svm__gamma': ['scale', 0.01, 0.001],
+    }
+    grid = GridSearchCV(pipe, param_grid, cv=5, scoring='accuracy', n_jobs=1)
+    grid.fit(X_train, y_train)
+    return grid
 
 
 # 10. En iyi parametreleri al
@@ -219,7 +271,7 @@ def get_best_params(grid):
     Returns:
         dict: grid.best_params_ (örn. {'svm__C': 10, 'svm__gamma': 'scale'})
     """
-    pass
+    return grid.best_params_
 
 
 # 11. Cross-validation
@@ -239,7 +291,11 @@ def cross_validate_model(pipe, X, y, cv=5):
     - scores = cross_val_score(pipe, X, y, cv=skf, scoring='accuracy')
     - return {'mean': float(scores.mean()), 'std': float(scores.std())}
     """
-    pass
+    from sklearn.model_selection import StratifiedKFold, cross_val_score
+
+    skf = StratifiedKFold(n_splits=cv, shuffle=True, random_state=42)
+    scores = cross_val_score(pipe, X, y, cv=skf, scoring='accuracy', n_jobs=1)
+    return {'mean': float(scores.mean()), 'std': float(scores.std())}
 
 
 # 12. 5 algoritmayı karşılaştır
@@ -270,7 +326,36 @@ def compare_five_algorithms(X_train, X_test, y_train, y_test):
     - models = {'NB': GaussianNB(), 'DT': ..., 'RF': ..., 'SVM': ..., 'LR': ...}
     - her model için Pipeline([('scaler', StandardScaler()), ('model', m)])
     """
-    pass
+    from sklearn.ensemble import RandomForestClassifier
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.metrics import accuracy_score
+    from sklearn.naive_bayes import GaussianNB
+    from sklearn.pipeline import Pipeline
+    from sklearn.preprocessing import StandardScaler
+    from sklearn.svm import SVC
+    from sklearn.tree import DecisionTreeClassifier
+
+    models = {
+        'NB': GaussianNB(),
+        'DT': DecisionTreeClassifier(random_state=42),
+        'RF': RandomForestClassifier(random_state=42),
+        'SVM': SVC(kernel='rbf', C=10, gamma='scale'),
+        'LR': LogisticRegression(max_iter=5000),
+    }
+
+    results = []
+    for name, model in models.items():
+        pipe = Pipeline([
+            ('scaler', StandardScaler()),
+            ('model', model),
+        ])
+        pipe.fit(X_train, y_train)
+        y_pred = pipe.predict(X_test)
+        results.append({
+            'model': name,
+            'test_accuracy': float(accuracy_score(y_test, y_pred)),
+        })
+    return results
 
 
 # 13. Tek görüntü için tahmin
@@ -290,7 +375,11 @@ def predict_digit(pipe, image_row):
     - X_new = np.array(image_row).reshape(1, -1)
     - pred = int(pipe.predict(X_new)[0])
     """
-    pass
+    import numpy as np
+
+    X_new = np.array(image_row).reshape(1, -1)
+    pred = int(pipe.predict(X_new)[0])
+    return {'predicted_digit': pred}
 
 
 # 14. GridSearch best model'i test'te değerlendir
@@ -309,7 +398,15 @@ def evaluate_at_best(X_train, X_test, y_train, y_test):
     - best_model = grid.best_estimator_
     - acc = accuracy_score(y_test, best_model.predict(X_test))
     """
-    pass
+    from sklearn.metrics import accuracy_score
+
+    grid = grid_search_svm(X_train, y_train)
+    best_model = grid.best_estimator_
+    acc = accuracy_score(y_test, best_model.predict(X_test))
+    return {
+        'best_params': grid.best_params_,
+        'test_accuracy': float(acc),
+    }
 
 
 # 15. Tüm pipeline'ı uçtan uca çalıştır
@@ -332,7 +429,32 @@ def run_pipeline():
             'best_algorithm': str (5'li kıyasta en yüksek accuracy'li model)
         }
     """
-    pass
+    from sklearn.metrics import accuracy_score
+
+    X, y = load_digits_data()
+    info = explore_data(X, y)
+    X_train, X_test, y_train, y_test = split_data(X, y)
+
+    kernel_scores = compare_kernels(X_train, X_test, y_train, y_test)
+    best_kernel = max(kernel_scores, key=kernel_scores.get)
+
+    grid = grid_search_svm(X_train, y_train)
+    grid_best_score = float(grid.best_score_)
+    grid_test_accuracy = float(
+        accuracy_score(y_test, grid.best_estimator_.predict(X_test))
+    )
+
+    algo_results = compare_five_algorithms(X_train, X_test, y_train, y_test)
+    best_algorithm = max(algo_results, key=lambda r: r['test_accuracy'])['model']
+
+    return {
+        'n_samples': info['n_samples'],
+        'n_classes': info['n_classes'],
+        'best_kernel': best_kernel,
+        'grid_best_score': grid_best_score,
+        'grid_test_accuracy': grid_test_accuracy,
+        'best_algorithm': best_algorithm,
+    }
 
 
 if __name__ == "__main__":
@@ -344,3 +466,4 @@ if __name__ == "__main__":
     print(f"  Grid best CV score : {result['grid_best_score']:.4f}")
     print(f"  Grid test accuracy : {result['grid_test_accuracy']:.4f}")
     print(f"  En iyi algoritma   : {result['best_algorithm']}")
+    
